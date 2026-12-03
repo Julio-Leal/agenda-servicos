@@ -1,361 +1,786 @@
-# Agenda de Serviços
+# AgendaPro --- Sistema de Agenda de Serviços
 
-Sistema web para gerenciamento de clientes, profissionais e serviços, desenvolvido como projeto acadêmico em PHP 8+ com MySQL/MariaDB.
+Sistema web para organização de usuários, profissionais, serviços e
+configurações de horários de um estabelecimento. O projeto está sendo
+desenvolvido como atividade acadêmica da disciplina de Web Servidor,
+utilizando Laravel e banco de dados relacional.
 
-O projeto tem como objetivo aplicar conceitos de desenvolvimento web, formulários, validações no servidor, autenticação, sessões, persistência de dados e organização do código utilizando separação entre lógica e apresentação.
+O objetivo é aplicar conceitos de desenvolvimento web com PHP,
+arquitetura MVC, rotas, controllers, views, persistência de dados,
+autenticação, autorização, validação no servidor e relacionamento entre
+entidades.
+
+> **Estado do projeto:** esta documentação descreve o código presente
+> nesta versão do repositório. O módulo de agendamentos ainda não está
+> implementado; as estruturas de horários já iniciadas representam
+> configurações de funcionamento do estabelecimento e da jornada dos
+> profissionais, não agendamentos de clientes.
 
 ## Integrante
 
-- **JÚLIO ANDRÉ CAVALCANTE LEAL**
+-   **JÚLIO ANDRÉ CAVALCANTE LEAL**
 
 O projeto está sendo desenvolvido individualmente.
 
 ## Tecnologias utilizadas
 
-- PHP 8+
-- MySQL/MariaDB
-- PDO
-- Composer
-- HTML5
-- CSS3
-- JavaScript
-- Arquitetura baseada na separação entre Controllers, Models, Repositories e Views
-
-O projeto **não utiliza frameworks PHP**, como Laravel.
+-   **PHP 8.3 ou superior** --- linguagem utilizada pelo Laravel.
+-   **Laravel 13** --- framework PHP responsável pela estrutura da
+    aplicação, roteamento, ciclo de requisição, autenticação e
+    integração com o banco de dados.
+-   **MySQL/MariaDB** --- banco de dados relacional previsto para
+    execução do projeto.
+-   **Eloquent ORM** --- camada de mapeamento objeto-relacional
+    utilizada para consultar e manipular os registros.
+-   **Blade** --- mecanismo de templates do Laravel para construção das
+    páginas.
+-   **Composer** --- gerenciamento das dependências PHP e autoload das
+    classes.
+-   **Node.js e npm** --- gerenciamento das dependências de frontend.
+-   **Vite** --- ferramenta de desenvolvimento e build dos arquivos CSS
+    e JavaScript.
+-   **HTML5 e CSS3** --- estrutura e apresentação das páginas.
+-   **Tailwind CSS** --- dependência de frontend configurada no projeto.
+-   **Git** --- controle de versão.
 
 ## Requisitos para execução
 
-Para executar o sistema, é necessário ter instalado:
+-   PHP 8.3 ou superior;
+-   Composer;
+-   MySQL ou MariaDB;
+-   Node.js e npm;
+-   extensões PHP exigidas pelo Laravel e pelo driver de banco
+    utilizado;
+-   navegador atualizado.
 
-- PHP 8 ou superior
-- MySQL ou MariaDB
-- Composer
-- Extensão PDO
-- Extensão PDO_MySQL
-- Servidor web Apache ou servidor embutido do PHP
+O projeto também contém configuração de banco SQLite no arquivo
+`.env.example`, mas este guia considera a utilização de MySQL/MariaDB.
 
 ## Estrutura do projeto
 
-```text
-agenda-servicos/
+Estrutura principal observada nesta versão:
+
+``` text
+agenda-servicos-laravel/
 │
-├── App/
-│   ├── Controllers/
-│   ├── Core/
+├── app/
+│   ├── Http/
+│   │   ├── Controllers/
+│   │   │   ├── CadastroController.php
+│   │   │   ├── HorarioEstabelecimentoController.php
+│   │   │   ├── LoginController.php
+│   │   │   ├── ProfissionalController.php
+│   │   │   ├── ServicoController.php
+│   │   │   └── UsuarioController.php
+│   │   └── Middleware/
+│   │       └── VerificarTipoUsuario.php
 │   ├── Models/
-│   ├── Repositories/
-│   └── views/
+│   │   ├── HorarioEstabelecimento.php
+│   │   ├── HorarioProfissional.php
+│   │   ├── PausaProfissional.php
+│   │   ├── Profissional.php
+│   │   ├── Servico.php
+│   │   └── User.php
+│   └── Providers/
+│
+├── bootstrap/
+│   └── app.php
 │
 ├── config/
+│   ├── app.php
+│   ├── auth.php
 │   └── database.php
 │
 ├── database/
-│   ├── schema.sql
-│   └── auth_update.sql
+│   ├── factories/
+│   ├── migrations/
+│   └── seeders/
+│       ├── AdminUserSeeder.php
+│       ├── DatabaseSeeder.php
+│       ├── HorarioEstabelecimentoSeeder.php
+│       └── ProfissionalTesteSeeder.php
 │
 ├── public/
-│   ├── assets/
-│   │   ├── css/
-│   │   ├── img/
-│   │   └── js/
 │   └── index.php
 │
-├── vendor/
+├── resources/
+│   ├── css/
+│   │   ├── auth/
+│   │   ├── cadastro/
+│   │   ├── dashboard/
+│   │   ├── reset/
+│   │   └── app.css
+│   ├── js/
+│   └── views/
+│       ├── auth/
+│       ├── components/
+│       ├── dashboard/
+│       ├── layout/
+│       ├── layouts/
+│       ├── profissionais/
+│       ├── servicos/
+│       └── usuarios/
+│
+├── routes/
+│   ├── console.php
+│   └── web.php
+│
+├── storage/
+├── tests/
+├── .env.example
+├── artisan
 ├── composer.json
-└── README.md
+├── package.json
+└── vite.config.js
 ```
 
 ### Organização das principais partes
 
-- **Controllers:** recebem as requisições e controlam o fluxo da aplicação.
-- **Models:** representam as entidades utilizadas pelo sistema.
-- **Repositories:** concentram o acesso e as operações realizadas no banco de dados.
-- **Views:** responsáveis pela apresentação HTML das páginas.
-- **Core:** contém componentes centrais da aplicação, como conexão com o banco e roteamento.
-- **config:** contém as configurações do sistema.
-- **database:** contém os scripts SQL necessários para criação e atualização do banco.
-- **public:** contém o ponto de entrada da aplicação e os arquivos públicos de CSS, JavaScript e imagens.
+-   **app/Http/Controllers:** recebe as requisições encaminhadas pelas
+    rotas, executa validações e coordena as operações necessárias. Os
+    controllers existentes tratam login, usuários, profissionais,
+    serviços e consulta dos horários do estabelecimento.
+-   **app/Http/Middleware:** contém verificações executadas antes de a
+    requisição chegar à rota ou controller. O middleware
+    `VerificarTipoUsuario` restringe o acesso conforme o tipo do usuário
+    autenticado.
+-   **app/Models:** contém os Models Eloquent que representam as
+    entidades e seus relacionamentos com as tabelas do banco.
+-   **database/migrations:** define a estrutura do banco de dados em
+    código PHP, permitindo criar e reverter tabelas e alterações de
+    forma versionada.
+-   **database/seeders:** contém classes para inserir dados iniciais ou
+    dados de teste.
+-   **resources/views:** contém as páginas Blade. Os layouts concentram
+    estruturas compartilhadas, enquanto as views específicas apresentam
+    o conteúdo de cada módulo.
+-   **resources/css e resources/js:** concentram os arquivos de frontend
+    processados pelo Vite.
+-   **routes/web.php:** define as URLs, os métodos HTTP, os controllers
+    responsáveis e os middlewares aplicados.
+-   **bootstrap/app.php:** configura a inicialização da aplicação e
+    registra o alias `tipo` para o middleware de autorização.
+-   **public:** é o diretório público e contém o ponto de entrada HTTP
+    da aplicação.
+-   **config:** reúne configurações do framework, incluindo autenticação
+    e banco de dados.
+-   **storage:** armazena arquivos internos da aplicação, como logs,
+    cache e sessões, conforme a configuração utilizada.
+
+## Arquitetura e fluxo de uma requisição
+
+O projeto utiliza a arquitetura MVC (Model-View-Controller),
+disponibilizada pelo Laravel.
+
+De forma simplificada, o fluxo de uma requisição é:
+
+``` text
+Navegador
+    |
+    v
+public/index.php
+    |
+    v
+Inicialização do Laravel
+    |
+    v
+routes/web.php
+    |
+    v
+Middleware (quando configurado)
+    |
+    v
+Controller
+    |
+    +------> Model / Eloquent ------> Banco de dados
+    |
+    v
+View Blade
+    |
+    v
+Resposta ao navegador
+```
+
+### Por que utilizar MVC?
+
+A separação de responsabilidades facilita a manutenção e a compreensão
+do sistema:
+
+-   **Model:** representa os dados e os relacionamentos com o banco.
+-   **View:** apresenta os dados ao usuário, utilizando Blade.
+-   **Controller:** coordena o processamento da requisição, valida os
+    dados e define a resposta.
+
+Essa separação evita concentrar consultas SQL, regras de processamento e
+HTML em um único arquivo.
+
+### Por que utilizar Controllers?
+
+As rotas encaminham as requisições para métodos específicos dos
+controllers. Por exemplo, `LoginController@index` apresenta a tela de
+login, enquanto `LoginController@autenticar` recebe e processa as
+credenciais.
+
+Isso mantém o arquivo de rotas responsável pelo mapeamento das URLs, em
+vez de concentrar nele todo o processamento da aplicação.
+
+### Por que utilizar Blade?
+
+Blade permite reutilizar estruturas HTML por meio de layouts, seções e
+componentes.
+
+No projeto, `layouts/auth.blade.php` define a estrutura compartilhada
+das páginas de autenticação. As páginas podem utilizar `@extends`,
+preencher áreas com `@section` e inserir conteúdo com `@yield`.
+
+O layout principal `layouts/app.blade.php` reúne elementos
+compartilhados das páginas internas, como cabeçalho, menu lateral e área
+de conteúdo.
+
+## Banco de dados e persistência
+
+A aplicação utiliza migrations para descrever a estrutura do banco de
+dados. Em vez de depender exclusivamente de um arquivo SQL manual, as
+alterações são registradas em arquivos PHP e executadas pelo Artisan.
+
+### Tabelas identificadas nas migrations
+
+  -----------------------------------------------------------------------
+  Tabela                              Finalidade
+  ----------------------------------- -----------------------------------
+  `users`                             Armazena os usuários que acessam o
+                                      sistema, incluindo nome, e-mail,
+                                      senha e tipo.
+
+  `profissionais`                     Armazena informações complementares
+                                      dos profissionais e referencia um
+                                      usuário.
+
+  `servicos`                          Armazena nome, descrição, duração,
+                                      preço e situação do serviço.
+
+  `profissional_servico`              Tabela intermediária do
+                                      relacionamento muitos-para-muitos
+                                      entre profissionais e serviços.
+
+  `horarios_estabelecimento`          Armazena os horários de
+                                      funcionamento do estabelecimento
+                                      por dia da semana.
+
+  `horarios_profissionais`            Armazena os dias e intervalos em
+                                      que cada profissional trabalha.
+
+  `pausas_profissionais`              Armazena pausas vinculadas a um
+                                      horário de trabalho do
+                                      profissional.
+
+  `sessions`                          Armazena sessões quando utilizado o
+                                      driver de sessão baseado em banco.
+
+  `password_reset_tokens`             Estrutura prevista pelo esqueleto
+                                      do Laravel para tokens de
+                                      redefinição de senha.
+  -----------------------------------------------------------------------
+
+### Relacionamentos do Eloquent
+
+Os Models definem relacionamentos para que o sistema possa consultar
+entidades relacionadas sem escrever manualmente todas as junções SQL.
+
+-   **User e Profissional:** relacionamento um-para-um (`hasOne` /
+    `belongsTo`). Um profissional está associado a um usuário.
+-   **Profissional e Servico:** relacionamento muitos-para-muitos
+    (`belongsToMany`), utilizando a tabela intermediária
+    `profissional_servico`.
+-   **Profissional e HorarioProfissional:** relacionamento
+    um-para-muitos (`hasMany`).
+-   **HorarioProfissional e PausaProfissional:** relacionamento
+    um-para-muitos (`hasMany`).
+
+O relacionamento entre profissional e serviço permite que um
+profissional esteja associado a vários serviços e que um serviço possa
+ser realizado por vários profissionais.
+
+### Por que utilizar Eloquent ORM?
+
+O Eloquent é o ORM nativo do Laravel. Ele permite trabalhar com
+registros do banco por meio de objetos e métodos dos Models.
+
+Exemplo utilizado no projeto:
+
+``` php
+$servicos = Servico::query()
+    ->orderBy('nome')
+    ->get();
+```
+
+Nesse exemplo, o Eloquent consulta os serviços e ordena os resultados
+pelo nome. O retorno pode ser enviado à View para apresentação.
+
+O uso do ORM reduz a necessidade de escrever SQL manual em operações
+comuns e facilita a definição de relacionamentos.
+
+## Autenticação e autorização
+
+### Autenticação
+
+O projeto utiliza o sistema de autenticação do Laravel por meio da
+facade `Auth`.
+
+O fluxo implementado em `LoginController` é:
+
+1.  Receber o formulário enviado por POST.
+2.  Validar se o e-mail e a senha foram informados e se o e-mail possui
+    formato válido.
+3.  Montar as credenciais esperadas pelo mecanismo de autenticação.
+4.  Executar `Auth::attempt()`.
+5.  Em caso de sucesso, regenerar a sessão e redirecionar para o
+    dashboard.
+6.  Em caso de falha, retornar à tela anterior com uma mensagem de erro.
+
+O campo do formulário é chamado `senha`, mas o controller o converte
+para a chave `password`, que é o nome do atributo utilizado pelo
+mecanismo de autenticação padrão do Laravel.
+
+No logout, o sistema executa `Auth::logout()`, invalida a sessão e
+regenera o token CSRF.
+
+### Armazenamento de senhas
+
+O Model `User` define o cast `password` como `hashed`. Dessa forma, ao
+atribuir uma senha ao usuário por meio do Model, o Laravel aplica o hash
+antes de armazená-la.
+
+A senha não deve ser armazenada em texto puro. O processo de
+autenticação compara a senha informada com o hash armazenado.
+
+### Autorização por tipo de usuário
+
+Além de verificar se o usuário está autenticado, o projeto possui um
+middleware próprio chamado `VerificarTipoUsuario`.
+
+O alias `tipo` é registrado em `bootstrap/app.php`. As rotas
+administrativas utilizam, por exemplo:
+
+``` php
+Route::middleware('tipo:administrador')->group(function () {
+    // Rotas restritas ao tipo administrador
+});
+```
+
+O middleware consulta o tipo do usuário autenticado. Se o tipo não
+corresponder ao permitido, a aplicação retorna uma resposta HTTP 403
+(acesso proibido).
+
+A autenticação responde à pergunta "quem está acessando?". A autorização
+responde "o que esse usuário pode acessar?".
+
+## Validação e integridade dos dados
+
+Os controllers utilizam `$request->validate()` para validar dados
+recebidos dos formulários no servidor.
+
+Exemplos de regras existentes:
+
+-   campos obrigatórios com `required`;
+-   validação de e-mail com `email`;
+-   limite de caracteres com `max`;
+-   valores numéricos com `numeric`;
+-   duração mínima com `min:1`;
+-   unicidade de e-mail com `unique`;
+-   confirmação de senha com `confirmed`;
+-   validação de valores permitidos com `in`;
+-   validação de registros relacionados com `exists`.
+
+Quando a validação falha, o Laravel interrompe o processamento normal e
+redireciona de volta com os erros disponíveis para a View.
+
+As migrations também contribuem para a integridade dos dados com chaves
+estrangeiras, restrições de unicidade e valores padrão.
+
+## Transações de banco de dados
+
+Os controllers de usuários e profissionais utilizam `DB::transaction()`
+em operações que envolvem mais de uma gravação.
+
+Por exemplo, ao cadastrar um profissional, o sistema cria primeiro um
+usuário e depois cria o registro complementar de profissional
+relacionado a ele.
+
+A transação garante que as operações sejam tratadas como uma unidade: se
+uma operação dentro da transação falhar, as alterações são revertidas.
+Isso evita, por exemplo, manter um usuário criado sem o respectivo
+registro de profissional quando ambos fazem parte da mesma operação.
+
+## Frontend: Blade, CSS e Vite
+
+As páginas são construídas com Blade e os estilos estão organizados em
+`resources/css`.
+
+O arquivo `resources/css/app.css` funciona como ponto de entrada dos
+estilos e importa arquivos específicos, como reset, login e dashboard.
+
+O Vite é configurado em `vite.config.js` para processar os arquivos de
+frontend. Nas views, a diretiva `@vite` inclui os arquivos compilados ou
+servidos pelo ambiente de desenvolvimento.
+
+Essa organização permite separar estilos por área da aplicação e manter
+os arquivos de apresentação fora dos controllers e models.
+
+## Funcionalidades presentes nesta versão
+
+### Autenticação
+
+-   [x] Exibição da tela de login.
+-   [x] Validação dos campos de e-mail e senha no servidor.
+-   [x] Tentativa de autenticação com `Auth::attempt()`.
+-   [x] Regeneração da sessão após login bem-sucedido.
+-   [x] Mensagem de erro em caso de credenciais inválidas.
+-   [x] Logout com invalidação da sessão.
+
+### Usuários
+
+-   [x] Listagem de usuários.
+-   [x] Exibição do formulário de cadastro.
+-   [x] Cadastro de usuários.
+-   [x] Exibição do formulário de edição.
+-   [x] Atualização de usuários.
+-   [x] Exclusão de usuários.
+-   [x] Impedimento de exclusão do próprio usuário autenticado.
+-   [x] Restrição das rotas de usuários ao tipo administrador.
+
+### Profissionais
+
+-   [x] Listagem de profissionais.
+-   [x] Exibição do formulário de cadastro.
+-   [x] Cadastro de profissional associado a um usuário.
+-   [x] Edição de dados do profissional e de seu usuário relacionado.
+-   [x] Associação de serviços ao profissional.
+-   [x] Atualização das associações com `sync()`.
+-   [x] Controle de situação ativo/inativo.
+-   [x] Restrição das rotas ao tipo administrador.
+
+### Serviços
+
+-   [x] Listagem de serviços.
+-   [x] Exibição do formulário de cadastro.
+-   [x] Cadastro de serviços.
+-   [x] Exibição do formulário de edição.
+-   [x] Atualização de serviços.
+-   [x] Controle de situação ativo/inativo.
+-   [x] Validação de nome, duração e preço.
+-   [x] Restrição das rotas ao tipo administrador.
+
+### Configuração de horários
+
+-   [x] Model para horários de funcionamento do estabelecimento.
+-   [x] Model para horários de trabalho dos profissionais.
+-   [x] Model para pausas dos profissionais.
+-   [x] Migrations para as três estruturas.
+-   [x] Seeder inicial dos dias da semana do estabelecimento.
+-   [x] Controller inicial para consulta dos horários do
+    estabelecimento.
+
+> A existência dessas estruturas não significa que o fluxo de
+> agendamento esteja concluído. Nesta versão, ainda não há entidade,
+> controller, rotas e telas funcionais para registrar e gerenciar
+> agendamentos de clientes.
+
+## Seeders e dados iniciais
+
+O projeto possui seeders para inserir dados iniciais:
+
+-   `AdminUserSeeder`: cria um usuário administrador caso o e-mail ainda
+    não exista.
+-   `ProfissionalTesteSeeder`: cria um usuário de teste do tipo
+    profissional.
+-   `HorarioEstabelecimentoSeeder`: cria os registros dos dias da
+    semana, com valores iniciais de funcionamento.
+
+O `DatabaseSeeder` atualmente cria um usuário de teste
+(`test@example.com`). Os demais seeders existem separadamente e precisam
+ser chamados explicitamente ou adicionados ao `DatabaseSeeder` para
+serem executados em conjunto.
+
+Para executar um seeder específico:
+
+``` bash
+php artisan db:seed --class=AdminUserSeeder
+```
+
+Para executar o seeder principal:
+
+``` bash
+php artisan db:seed
+```
+
+**Atenção:** o usuário administrador inicial definido no
+`AdminUserSeeder` utiliza `admin@agendapro.com` e senha `123456`. Essa
+credencial é destinada ao ambiente acadêmico/local e deve ser alterada
+em qualquer ambiente real.
 
 ## Instalação e configuração
 
 ### 1. Clonar o projeto
 
-Clone o repositório do GitHub:
-
-```bash
+``` bash
 git clone URL_DO_REPOSITORIO
+cd agenda-servicos-laravel
 ```
 
-Entre na pasta:
+### 2. Instalar dependências PHP
 
-```bash
-cd agenda-servicos
-```
-
-### 2. Instalar as dependências
-
-Execute:
-
-```bash
+``` bash
 composer install
 ```
 
-O projeto utiliza o Composer principalmente para o autoload das classes.
+### 3. Criar o arquivo de ambiente
 
-### 3. Criar o banco de dados
+No Windows:
 
-Crie um banco de dados chamado:
-
-```text
-agenda_servicos
+``` bash
+copy .env.example .env
 ```
 
-Depois execute o arquivo:
+No Linux/macOS:
 
-```text
-database/schema.sql
+``` bash
+cp .env.example .env
 ```
 
-Esse script cria as tabelas utilizadas pelo sistema.
+Gerar a chave da aplicação:
 
-### 4. Configurar a conexão com o banco
-
-Edite:
-
-```text
-config/database.php
+``` bash
+php artisan key:generate
 ```
 
-Configure os dados de acordo com o ambiente utilizado:
+### 4. Criar e configurar o banco de dados
 
-```php
-return [
-    'host' => '127.0.0.1',
-    'port' => '3306',
-    'database' => 'agenda_servicos',
-    'username' => 'root',
-    'password' => ''
-];
+Crie um banco de dados MySQL/MariaDB, por exemplo:
+
+``` sql
+CREATE DATABASE agenda_servicos;
 ```
 
-Caso o MySQL/MariaDB possua senha para o usuário configurado, altere o campo `password`.
+No arquivo `.env`, configure a conexão:
 
-### 5. Atualização da senha do administrador
-
-Se o banco já tiver sido criado utilizando uma versão anterior do projeto, execute uma única vez:
-
-```text
-database/auth_update.sql
+``` env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=agenda_servicos
+DB_USERNAME=root
+DB_PASSWORD=
 ```
 
-Esse script atualiza a senha inicial do administrador para o formato de hash utilizado pelo sistema.
+Ajuste usuário e senha conforme a instalação local do MySQL/MariaDB.
 
-### 6. Executar a aplicação
+### 5. Executar as migrations
 
-Uma opção é utilizar o servidor embutido do PHP:
-
-```bash
-php -S localhost:8000 -t public
+``` bash
+php artisan migrate
 ```
 
-Depois acesse:
+Esse comando cria as tabelas definidas nos arquivos de migration.
 
-```text
-http://localhost:8000
+Para inserir os dados iniciais, execute os seeders necessários, por
+exemplo:
+
+``` bash
+php artisan db:seed --class=AdminUserSeeder
+php artisan db:seed --class=HorarioEstabelecimentoSeeder
 ```
 
-Também é possível utilizar um servidor Apache, como o disponibilizado pelo XAMPP, configurando o projeto de acordo com o ambiente local.
+O seeder de profissional de teste pode ser executado quando necessário:
 
-## Acesso inicial
-
-O sistema possui um usuário administrador inicial:
-
-```text
-E-mail: admin@agenda.com
-Senha: 123456
+``` bash
+php artisan db:seed --class=ProfissionalTesteSeeder
 ```
 
-A senha não é armazenada em texto puro. O sistema utiliza `password_hash()` para armazenamento e `password_verify()` para verificar a senha durante o login.
+### 6. Instalar dependências de frontend
 
-## Autenticação e sessão
-
-O sistema possui autenticação baseada em sessão PHP.
-
-Após um login válido, são armazenadas na sessão informações do usuário, como:
-
-- ID;
-- nome;
-- e-mail;
-- tipo de usuário.
-
-As áreas internas do sistema verificam se existe uma sessão de usuário autenticado antes de permitir o acesso.
-
-O logout encerra a sessão e retorna o usuário para a tela de login.
-
-## Funcionalidades do Trabalho 1
-
-### Autenticação
-
-- Login;
-- Logout;
-- Controle de sessão;
-- Proteção das áreas internas.
-
-### Clientes
-
-- Cadastro;
-- Listagem;
-- Edição;
-- Exclusão;
-- Validação dos dados enviados pelo formulário;
-- Tratamento de CPF duplicado.
-
-### Serviços
-
-- Cadastro;
-- Listagem;
-- Edição;
-- Controle do status ativo/inativo;
-- Validação dos dados enviados pelo formulário.
-
-### Profissionais
-
-- Cadastro;
-- Listagem;
-- Edição;
-- Controle do status ativo/inativo;
-- Validação do nome;
-- Validação do telefone quando informado;
-- Validação do e-mail quando informado.
-
-### Validações
-
-As validações são realizadas no lado do servidor, utilizando PHP.
-
-Entre as validações implementadas estão:
-
-- campos obrigatórios;
-- formato de e-mail;
-- existência de registros para edição;
-- valores numéricos válidos;
-- duração do serviço maior que zero;
-- preço válido;
-- CPF duplicado;
-- telefone com quantidade válida de dígitos.
-
-## Arquitetura
-
-A aplicação utiliza uma organização baseada na separação entre lógica e apresentação.
-
-O fluxo principal de uma requisição segue, de forma geral:
-
-```text
-Cliente
-   ↓
-public/index.php
-   ↓
-Router
-   ↓
-Controller
-   ↓
-Repository
-   ↓
-Database / PDO
-   ↓
-MySQL/MariaDB
+``` bash
+npm install
 ```
 
-Quando necessário, o Controller também carrega a View responsável pela apresentação dos dados.
+Para desenvolvimento com atualização automática dos assets:
 
-Essa organização busca evitar que regras de negócio e acesso ao banco fiquem diretamente misturados com o HTML.
+``` bash
+npm run dev
+```
 
-## Segurança
+Para gerar os arquivos de produção:
 
-O projeto utiliza algumas práticas básicas de segurança:
+``` bash
+npm run build
+```
 
-- sessões para autenticação;
-- `password_hash()` para armazenamento de senhas;
-- `password_verify()` para validação de senhas;
-- PDO;
-- prepared statements;
-- validações no servidor;
-- escape de dados apresentados no HTML.
-- verificação do perfil administrativo para acesso à área de usuários.
+### 7. Executar a aplicação
 
-## Estado atual do projeto
+Em outro terminal, na raiz do projeto:
 
-### Trabalho 1
+``` bash
+php artisan serve
+```
 
-- [x] PHP 8+
-- [x] Banco de dados relacional
-- [x] Separação entre lógica e apresentação
-- [x] Controllers
-- [x] Models
-- [x] Repositories
-- [x] Views
-- [x] Formulários
-- [x] Validação no servidor
-- [x] Tratamento de erros
-- [x] Autenticação
-- [x] Sessão
-- [x] Áreas protegidas
-- [x] Interface gráfica
-- [x] Listagem de dados
-- [x] Cadastro e edição de clientes
-- [x] Exclusão de clientes
-- [x] Cadastro e edição de serviços
-- [x] Alteração do status dos serviços
-- [x] Cadastro e edição de profissionais
-- [x] Alteração do status dos profissionais
-- [x] Cadastro, listagem e edição de usuários
+Acesse:
 
-### Evolução atual
+``` text
+http://127.0.0.1:8000
+```
 
-- [x] Estrutura inicial do dashboard
-- [x] Consulta de agendamentos do dia
-- [x] Consulta de clientes cadastrados
-- [x] Consulta de profissionais ativos
-- [x] Consulta de serviços ativos
-- [x] Model e Repository iniciais de agendamento
-- [ ] Integração completa do Model Dashboard ao Controller
-- [ ] Cálculo do faturamento mensal
-- [ ] Exibição dos próximos agendamentos reais
-- [ ] Cadastro e gerenciamento de agendamentos integrado ao sistema
-- [ ] Regras de conflito de horários
-- [ ] Revisão final de testes e validações
-- [ ] Implementação e integração das URLs amigáveis
+O servidor do Vite (`npm run dev`) deve permanecer em execução durante o
+desenvolvimento para processar e servir os assets configurados.
 
-## Observações
+## Comandos úteis do Artisan
 
-O projeto está sendo desenvolvido individualmente por **JÚLIO ANDRÉ CAVALCANTE LEAL**.
+  ------------------------------------------------------------------------------------
+  Comando                                          Finalidade
+  ------------------------------------------------ -----------------------------------
+  `php artisan serve`                              Inicia o servidor local de
+                                                   desenvolvimento.
 
-O Trabalho 2 concentra os requisitos de PHP, formulários, validação no servidor, separação da lógica e apresentação e autenticação.
+  `php artisan make:controller NomeController`     Cria um controller.
 
-Após a implementação das funcionalidades principais de cadastro e autenticação, o projeto recebeu a estrutura inicial de um dashboard, com indicadores consultados diretamente no banco de dados. Também foi iniciada a estrutura do módulo de agendamentos, que ainda precisa ser integrada ao restante da aplicação.
+  `php artisan make:model Nome`                    Cria um Model.
 
-## Bugs ou limitações conhecidas
+  `php artisan make:migration nome_da_migration`   Cria uma migration.
 
-Até o momento, as funcionalidades implementadas do sistema incluem:
+  `php artisan migrate`                            Executa migrations pendentes.
 
-- autenticação e sessão;
-- cadastro, edição, listagem e exclusão de clientes;
-- cadastro, edição e listagem de serviços;
-- alteração do status dos serviços;
-- cadastro, edição e listagem de profissionais;
-- alteração do status dos profissionais;
-- cadastro, listagem e edição de usuários;
-- validações no servidor;
-- dashboard com consultas reais para quatro indicadores.
+  `php artisan migrate:rollback`                   Reverte o último lote de
+                                                   migrations.
 
-As seguintes limitações foram identificadas na versão analisada:
+  `php artisan migrate:status`                     Exibe o estado das migrations.
 
-- o módulo de agendamentos ainda não possui Controller funcional nem integração com o Router;
-- a área de próximos agendamentos no dashboard ainda não apresenta dados do banco;
-- o cálculo de faturamento mensal ainda não foi implementado;
-- a classe Dashboard ainda não é utilizada pelo Controller;
-- a exclusão de usuários não está implementada;
-- o UsuarioController aceita o cargo GERENTE, enquanto o schema.sql define o campo TIPO com os valores ADMIN e FUNCIONARIO; essa divergência precisa ser resolvida;
-- o diretório de Views está nomeado como App/views, mas existem referências no código para App/Views. Essa diferença de maiúsculas e minúsculas pode causar problemas em ambientes Linux;
-- a migração para URLs amigáveis ainda não foi integrada ao index.php e ao Router;
-- o pacote analisado não contém o arquivo public/.htaccess.
-As funcionalidades ainda não implementadas estão descritas na seção Estado atual do projeto.
+  `php artisan db:seed`                            Executa o seeder principal.
+
+  `php artisan route:list`                         Lista as rotas registradas.
+
+  `php artisan optimize:clear`                     Limpa caches de otimização.
+
+  `php artisan test`                               Executa os testes automatizados.
+  ------------------------------------------------------------------------------------
+
+## Decisões técnicas: como explicar ao professor
+
+### Por que Laravel em vez de PHP puro?
+
+O Laravel fornece uma estrutura consolidada para organizar aplicações
+web. Ele já oferece recursos como roteamento, controllers, ORM,
+migrations, autenticação, validação, sessões, middleware e templates.
+
+A escolha reduz a necessidade de implementar manualmente funcionalidades
+estruturais e permite concentrar o desenvolvimento nas regras e nos
+módulos do sistema.
+
+### Por que usar migrations?
+
+Migrations registram a evolução do banco de dados no próprio código do
+projeto. Assim, a estrutura pode ser recriada em outro ambiente e as
+alterações ficam versionadas junto com a aplicação.
+
+### Por que usar Eloquent?
+
+O Eloquent permite consultar e manipular registros utilizando Models e
+relacionamentos. Isso torna o código mais integrado à arquitetura
+Laravel e reduz consultas SQL manuais em operações comuns.
+
+### Por que usar middleware?
+
+Middleware permite aplicar verificações antes de executar uma rota. No
+projeto, ele é utilizado para restringir determinadas funcionalidades
+aos usuários do tipo administrador, evitando repetir essa checagem em
+cada método de controller.
+
+### Por que utilizar `DB::transaction()`?
+
+Algumas operações envolvem mais de uma gravação relacionada. A transação
+garante consistência: todas as operações são confirmadas em conjunto ou
+revertidas em caso de falha.
+
+### Por que separar layouts e componentes Blade?
+
+Layouts evitam repetir a estrutura geral das páginas. Componentes
+permitem reutilizar partes da interface, como cabeçalho e menu lateral.
+Isso facilita alterações visuais e mantém as views específicas mais
+focadas no conteúdo de cada página.
+
+## Estado atual e limitações conhecidas
+
+Esta seção representa o que foi possível verificar no código incluído no
+ZIP analisado.
+
+-   [x] Projeto estruturado com Laravel 13.
+-   [x] Rotas web configuradas.
+-   [x] Controllers de login, usuários, profissionais e serviços.
+-   [x] Models Eloquent para usuários, profissionais, serviços e
+    horários.
+-   [x] Migrations para usuários, profissionais, serviços e estruturas
+    de horários.
+-   [x] Relacionamentos entre usuários e profissionais.
+-   [x] Relacionamento muitos-para-muitos entre profissionais e
+    serviços.
+-   [x] Autenticação com o mecanismo nativo do Laravel.
+-   [x] Middleware próprio para autorização por tipo de usuário.
+-   [x] Layouts e views Blade para login, dashboard, usuários,
+    profissionais e serviços.
+-   [x] Vite configurado para CSS e JavaScript.
+-   [x] Seeders iniciais criados.
+-   [ ] Módulo completo de cadastro e gerenciamento de agendamentos.
+-   [ ] Regras para impedir conflito de horários entre agendamentos.
+-   [ ] Integração completa dos horários de funcionamento com a criação
+    de agendamentos.
+-   [ ] Telas e rotas completas de gerenciamento dos horários do
+    estabelecimento e dos profissionais.
+-   [ ] Fluxo de cadastro público de conta concluído.
+-   [ ] Testes automatizados específicos para os módulos implementados.
+-   [ ] Revisão final de segurança, permissões e validações.
+
+### Pontos que merecem revisão antes da entrega
+
+1.  **Seeder principal:** `DatabaseSeeder` ainda não chama
+    `AdminUserSeeder`, `HorarioEstabelecimentoSeeder` ou
+    `ProfissionalTesteSeeder`. Portanto, executar apenas
+    `php artisan db:seed` não cria necessariamente esses registros. É
+    possível chamar os seeders individualmente ou registrar as chamadas
+    no seeder principal.
+2.  **Cadastro público:** existe `CadastroController`, mas a view
+    `auth.cadastro` não aparece no conteúdo deste pacote e não há rota
+    de cadastro público registrada em `routes/web.php`.
+3.  **Horários:** existe `HorarioEstabelecimentoController`, mas não há
+    rota correspondente registrada no arquivo de rotas analisado. Também
+    não foram encontradas telas Blade de horários no pacote.
+4.  **Dashboard:** a rota `/dashboard` retorna diretamente a view
+    `dashboard.index` por uma função na definição da rota, sem utilizar
+    um controller específico.
+5.  **Acesso aos módulos:** no arquivo de rotas atual, usuários,
+    serviços e profissionais estão dentro do middleware
+    `tipo:administrador`. Portanto, o tipo profissional não possui
+    acesso a essas rotas nesta versão.
+6.  **Banco de dados:** o `.env.example` está configurado inicialmente
+    para SQLite. Para executar com MySQL/MariaDB, é necessário ajustar
+    as variáveis `DB_*` no arquivo `.env`.
+7.  **Credenciais de demonstração:** o seeder administrativo utiliza uma
+    senha inicial conhecida. Ela deve ser alterada e não deve ser
+    reutilizada em produção.
+8.  **Agendamentos:** as tabelas de horários não substituem uma tabela
+    de agendamentos. Ainda será necessário modelar o agendamento em si e
+    implementar suas regras e operações.
+
+## Considerações finais
+
+O AgendaPro está em desenvolvimento e esta versão concentra a estrutura
+inicial da aplicação Laravel, autenticação, controle de acesso por tipo
+de usuário e operações de cadastro e edição de usuários, profissionais e
+serviços.
+
+Também foram criadas estruturas para representar os horários de
+funcionamento do estabelecimento e a disponibilidade semanal dos
+profissionais. Essas estruturas constituem uma base para a futura
+implementação da agenda, mas o cadastro e o gerenciamento efetivo dos
+agendamentos ainda não fazem parte desta versão.
+
+O desenvolvimento utiliza recursos nativos do Laravel para manter a
+aplicação organizada, facilitar a manutenção e aplicar os conceitos
+estudados na disciplina de Web Servidor.
